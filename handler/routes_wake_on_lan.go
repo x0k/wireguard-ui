@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/labstack/gommon/log"
 	"github.com/ngoduykhanh/wireguard-ui/model"
 	"github.com/ngoduykhanh/wireguard-ui/store"
@@ -19,7 +19,7 @@ type WakeOnLanHostSavePayload struct {
 	OldMacAddress string `json:"old_mac_address"`
 }
 
-func createError(c echo.Context, err error, msg string) error {
+func createError(c *echo.Context, err error, msg string) error {
 	log.Error(msg, err)
 	return c.JSON(
 		http.StatusInternalServerError,
@@ -29,7 +29,7 @@ func createError(c echo.Context, err error, msg string) error {
 }
 
 func GetWakeOnLanHosts(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		var err error
 
 		hosts, err := db.GetWakeOnLanHosts()
@@ -51,7 +51,7 @@ func GetWakeOnLanHosts(db store.IStore) echo.HandlerFunc {
 }
 
 func SaveWakeOnLanHost(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		var payload WakeOnLanHostSavePayload
 		err := c.Bind(&payload)
 		if err != nil {
@@ -102,7 +102,7 @@ func SaveWakeOnLanHost(db store.IStore) echo.HandlerFunc {
 }
 
 func DeleteWakeOnHost(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		var macAddress = c.Param("mac_address")
 		var host, err = db.GetWakeOnLanHost(macAddress)
 
@@ -121,7 +121,7 @@ func DeleteWakeOnHost(db store.IStore) echo.HandlerFunc {
 }
 
 func WakeOnHost(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		macAddress := c.Param("mac_address")
 		host, err := db.GetWakeOnLanHost(macAddress)
 

@@ -5,9 +5,10 @@ go 1.27
 require (
 	github.com/NicoNex/echotron/v3 v3.47.0
 	github.com/glendc/go-external-ip v0.1.0
+	github.com/go-playground/validator/v10 v10.30.6
 	github.com/gorilla/sessions v1.4.0
-	github.com/labstack/echo-contrib v0.50.1
-	github.com/labstack/echo/v4 v4.16.6
+	github.com/labstack/echo-contrib/v5 v5.0.1
+	github.com/labstack/echo/v5 v5.5.0
 	github.com/labstack/gommon v0.5.0
 	github.com/rs/xid v1.6.0
 	github.com/sabhiram/go-wol v0.0.0-20250815165103-eaddd4c17972
@@ -19,15 +20,14 @@ require (
 	golang.org/x/mod v0.44.0
 	//golang.zx2c4.com/wireguard v0.0.20200121 // indirect
 	golang.zx2c4.com/wireguard/wgctrl v0.0.0-20241231184526-a9ab2273dd10
-	gopkg.in/go-playground/validator.v9 v9.31.0
 )
 
 require (
+	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
 	github.com/go-playground/locales v0.14.2 // indirect
 	github.com/go-playground/universal-translator v0.18.2 // indirect
 	github.com/go-test/deep v1.1.0 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
-	github.com/gorilla/context v1.1.2 // indirect
 	github.com/gorilla/securecookie v1.1.2 // indirect
 	github.com/jcelliott/lumber v0.0.0-20160324203708-dd349441af25 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
@@ -46,7 +46,6 @@ require (
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee // indirect
-	gopkg.in/go-playground/assert.v1 v1.2.1 // indirect
 )
 
 ignore ./amneziawg-tools/contrib/external-tests/go

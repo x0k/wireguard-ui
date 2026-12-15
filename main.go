@@ -1,19 +1,22 @@
 package main
 
 import (
+	"context"
 	"crypto/sha512"
 	"embed"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
 	"syscall"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/labstack/gommon/log"
 	"github.com/ngoduykhanh/wireguard-ui/store"
 	"github.com/ngoduykhanh/wireguard-ui/telegram"
@@ -278,22 +281,32 @@ func main() {
 
 	initTelegram(initDeps)
 
+	lvl, _ := util.ParseLogLevel(util.LookupEnvOrString(util.LogLevel, "INFO"))
+	hidePort := lvl > log.INFO // hide the port output if the log level is higher than INFO
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+
 	if strings.HasPrefix(util.BindAddress, "unix://") {
 		// Listen on unix domain socket.
 		// https://github.com/labstack/echo/issues/830
 		err := syscall.Unlink(util.BindAddress[6:])
-		if err != nil {
-			app.Logger.Fatalf("Cannot unlink unix socket: Error: %v", err)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			log.Fatalf("Cannot unlink unix socket: Error: %v", err)
 		}
 		l, err := net.Listen("unix", util.BindAddress[6:])
 		if err != nil {
-			app.Logger.Fatalf("Cannot create unix socket. Error: %v", err)
+			log.Fatalf("Cannot create unix socket. Error: %v", err)
 		}
-		app.Listener = l
-		app.Logger.Fatal(app.Start(""))
+		sc := echo.StartConfig{Listener: l, HideBanner: true, HidePort: hidePort}
+		if err := sc.Start(ctx, app); err != nil {
+			log.Fatal(err)
+		}
 	} else {
 		// Listen on TCP socket
-		app.Logger.Fatal(app.Start(util.BindAddress))
+		sc := echo.StartConfig{Address: util.BindAddress, HideBanner: true, HidePort: hidePort}
+		if err := sc.Start(ctx, app); err != nil {
+			log.Fatal(err)
+		}
 	}
 }
 

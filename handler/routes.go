@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"github.com/gorilla/sessions"
-	"github.com/labstack/echo-contrib/session"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo-contrib/v5/session"
+	"github.com/labstack/echo/v5"
 	"github.com/labstack/gommon/log"
 	"github.com/rs/xid"
 	"github.com/skip2/go-qrcode"
@@ -34,13 +34,13 @@ var usernameRegexp = regexp.MustCompile("^\\w[\\w\\-.]*$")
 
 // Health check handler
 func Health() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	}
 }
 
 func Favicon() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		if favicon, ok := os.LookupEnv(util.FaviconFilePathEnvVar); ok {
 			return c.File(favicon)
 		}
@@ -50,14 +50,14 @@ func Favicon() echo.HandlerFunc {
 
 // LoginPage handler
 func LoginPage() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		return c.Render(http.StatusOK, "login.html", map[string]interface{}{})
 	}
 }
 
 // Login for signing in handler
 func Login(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		data := make(map[string]interface{})
 		err := json.NewDecoder(c.Request().Body).Decode(&data)
 
@@ -139,7 +139,7 @@ func Login(db store.IStore) echo.HandlerFunc {
 
 // GetUsers handler return a JSON list of all users
 func GetUsers(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		usersList, err := db.GetUsers()
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, jsonHTTPResponse{
@@ -153,7 +153,7 @@ func GetUsers(db store.IStore) echo.HandlerFunc {
 
 // GetUser handler returns a JSON object of single user
 func GetUser(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		username := c.Param("username")
 
 		if !usernameRegexp.MatchString(username) {
@@ -175,7 +175,7 @@ func GetUser(db store.IStore) echo.HandlerFunc {
 
 // Logout to log a user out
 func Logout() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		clearSession(c)
 		return c.Redirect(http.StatusTemporaryRedirect, util.BasePath+"/login")
 	}
@@ -183,7 +183,7 @@ func Logout() echo.HandlerFunc {
 
 // LoadProfile to load user information
 func LoadProfile() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		return c.Render(http.StatusOK, "profile.html", map[string]interface{}{
 			"baseData": model.BaseData{Active: "profile", CurrentUser: currentUser(c), Admin: isAdmin(c)},
 		})
@@ -192,7 +192,7 @@ func LoadProfile() echo.HandlerFunc {
 
 // UsersSettings handler
 func UsersSettings() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		return c.Render(http.StatusOK, "users_settings.html", map[string]interface{}{
 			"baseData": model.BaseData{Active: "users-settings", CurrentUser: currentUser(c), Admin: isAdmin(c)},
 		})
@@ -201,7 +201,7 @@ func UsersSettings() echo.HandlerFunc {
 
 // UpdateUser to update user information
 func UpdateUser(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		data := make(map[string]interface{})
 		err := json.NewDecoder(c.Request().Body).Decode(&data)
 
@@ -274,7 +274,7 @@ func UpdateUser(db store.IStore) echo.HandlerFunc {
 
 // CreateUser to create new user
 func CreateUser(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		data := make(map[string]interface{})
 		err := json.NewDecoder(c.Request().Body).Decode(&data)
 
@@ -319,7 +319,7 @@ func CreateUser(db store.IStore) echo.HandlerFunc {
 
 // RemoveUser handler
 func RemoveUser(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		data := make(map[string]interface{})
 		err := json.NewDecoder(c.Request().Body).Decode(&data)
 
@@ -351,7 +351,7 @@ func RemoveUser(db store.IStore) echo.HandlerFunc {
 
 // WireGuardClients handler
 func WireGuardClients(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		clientDataList, err := db.GetClients(true)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, jsonHTTPResponse{
@@ -368,7 +368,7 @@ func WireGuardClients(db store.IStore) echo.HandlerFunc {
 
 // GetClients handler return a JSON list of Wireguard client data
 func GetClients(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		clientDataList, err := db.GetClients(true)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, jsonHTTPResponse{
@@ -386,7 +386,7 @@ func GetClients(db store.IStore) echo.HandlerFunc {
 
 // GetClient handler returns a JSON object of Wireguard client data
 func GetClient(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		clientID := c.Param("id")
 
 		if _, err := xid.FromString(clientID); err != nil {
@@ -410,7 +410,7 @@ func GetClient(db store.IStore) echo.HandlerFunc {
 
 // NewClient handler
 func NewClient(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		var client model.Client
 		c.Bind(&client)
 
@@ -522,7 +522,7 @@ func EmailClient(db store.IStore, mailer emailer.Emailer, emailSubject, emailCon
 		Email string `json:"email"`
 	}
 
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		var payload clientIdEmailPayload
 		c.Bind(&payload)
 		// TODO validate email
@@ -581,7 +581,7 @@ func SendTelegramClient(db store.IStore) echo.HandlerFunc {
 		ID     string `json:"id"`
 		Userid string `json:"userid"`
 	}
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		var payload clientIdUseridPayload
 		c.Bind(&payload)
 
@@ -622,7 +622,7 @@ func SendTelegramClient(db store.IStore) echo.HandlerFunc {
 
 // UpdateClient handler to update client information
 func UpdateClient(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		var _client model.Client
 		c.Bind(&_client)
 
@@ -734,7 +734,7 @@ func UpdateClient(db store.IStore) echo.HandlerFunc {
 
 // SetClientStatus handler to enable / disable a client
 func SetClientStatus(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		data := make(map[string]interface{})
 		err := json.NewDecoder(c.Request().Body).Decode(&data)
 
@@ -768,7 +768,7 @@ func SetClientStatus(db store.IStore) echo.HandlerFunc {
 
 // DownloadClient handler
 func DownloadClient(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		clientID := c.QueryParam("clientid")
 		if clientID == "" {
 			return c.JSON(http.StatusNotFound, jsonHTTPResponse{false, "Missing clientid parameter"})
@@ -806,7 +806,7 @@ func DownloadClient(db store.IStore) echo.HandlerFunc {
 
 // RemoveClient handler
 func RemoveClient(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		client := new(model.Client)
 		c.Bind(client)
 
@@ -828,7 +828,7 @@ func RemoveClient(db store.IStore) echo.HandlerFunc {
 
 // WireGuardServer handler
 func WireGuardServer(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		server, err := db.GetServer()
 		if err != nil {
 			log.Error("Cannot get server config: ", err)
@@ -844,7 +844,7 @@ func WireGuardServer(db store.IStore) echo.HandlerFunc {
 
 // WireGuardServerInterfaces handler
 func WireGuardServerInterfaces(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		var serverInterface model.ServerInterface
 		if err := c.Bind(&serverInterface); err != nil {
 			log.Warnf("Cannot bind server interface input: %v", err)
@@ -877,7 +877,7 @@ func WireGuardServerInterfaces(db store.IStore) echo.HandlerFunc {
 
 // WireGuardServerKeyPair handler to generate private and public keys
 func WireGuardServerKeyPair(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// gen Wireguard key pair
 		key, err := wgtypes.GeneratePrivateKey()
 		if err != nil {
@@ -901,7 +901,7 @@ func WireGuardServerKeyPair(db store.IStore) echo.HandlerFunc {
 
 // GlobalSettings handler
 func GlobalSettings(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		globalSettings, err := db.GetGlobalSettings()
 		if err != nil {
 			log.Error("Cannot get global settings: ", err)
@@ -933,7 +933,7 @@ func Status(db store.IStore) echo.HandlerFunc {
 		Name  string
 		Peers []PeerVM
 	}
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		wgClient, err := wgctrl.New()
 		if err != nil {
 			return c.Render(http.StatusInternalServerError, "status.html", map[string]interface{}{
@@ -1016,7 +1016,7 @@ func Status(db store.IStore) echo.HandlerFunc {
 
 // GlobalSettingSubmit handler to update the global settings
 func GlobalSettingSubmit(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		var globalSettings model.GlobalSetting
 		c.Bind(&globalSettings)
 
@@ -1041,7 +1041,7 @@ func GlobalSettingSubmit(db store.IStore) echo.HandlerFunc {
 
 // MachineIPAddresses handler to get local interface ip addresses
 func MachineIPAddresses() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// get private ip addresses
 		interfaceList, err := util.GetInterfaceIPs()
 		if err != nil {
@@ -1064,14 +1064,14 @@ func MachineIPAddresses() echo.HandlerFunc {
 
 // GetOrderedSubnetRanges handler to get the ordered list of subnet ranges
 func GetOrderedSubnetRanges() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		return c.JSON(http.StatusOK, util.SubnetRangesOrder)
 	}
 }
 
 // SuggestIPAllocation handler to get the list of ip address for client
 func SuggestIPAllocation(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		server, err := db.GetServer()
 		if err != nil {
 			log.Error("Cannot fetch server config from database: ", err)
@@ -1137,7 +1137,7 @@ func SuggestIPAllocation(db store.IStore) echo.HandlerFunc {
 
 // ApplyServerConfig handler to write config file and restart Wireguard server
 func ApplyServerConfig(db store.IStore, tmplDir fs.FS) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		server, err := db.GetServer()
 		if err != nil {
 			log.Error("Cannot get server config: ", err)
@@ -1185,7 +1185,7 @@ func ApplyServerConfig(db store.IStore, tmplDir fs.FS) echo.HandlerFunc {
 
 // GetHashesChanges handler returns if database hashes have changed
 func GetHashesChanges(db store.IStore) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		if util.HashesChanged(db) {
 			return c.JSON(http.StatusOK, jsonHTTPResponse{true, "Hashes changed"})
 		} else {
@@ -1196,7 +1196,7 @@ func GetHashesChanges(db store.IStore) echo.HandlerFunc {
 
 // AboutPage handler
 func AboutPage() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		return c.Render(http.StatusOK, "about.html", map[string]interface{}{
 			"baseData": model.BaseData{Active: "about", CurrentUser: currentUser(c), Admin: isAdmin(c)},
 		})

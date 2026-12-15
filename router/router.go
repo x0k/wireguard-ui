@@ -4,14 +4,16 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"log/slog"
+	"os"
 	"reflect"
 	"strings"
 	"text/template"
 
 	"github.com/gorilla/sessions"
-	"github.com/labstack/echo-contrib/session"
-	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
+	"github.com/labstack/echo-contrib/v5/session"
+	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 	"github.com/labstack/gommon/log"
 	"github.com/ngoduykhanh/wireguard-ui/util"
 )
@@ -23,7 +25,7 @@ type TemplateRegistry struct {
 }
 
 // Render e.Renderer interface
-func (t *TemplateRegistry) Render(w io.Writer, name string, data interface{}, c echo.Context) error {
+func (t *TemplateRegistry) Render(c *echo.Context, w io.Writer, name string, data any) error {
 	tmpl, ok := t.templates[name]
 	if !ok {
 		err := errors.New("Template not found -> " + name)
@@ -130,24 +132,35 @@ func New(tmplDir fs.FS, extraData map[string]interface{}, secret [64]byte) *echo
 	if err != nil {
 		log.Fatal(err)
 	}
-	logConfig := middleware.DefaultLoggerConfig
-	logConfig.Skipper = func(c echo.Context) bool {
-		resp := c.Response()
-		if resp.Status >= 500 && lvl > log.ERROR { // do not log if response is 5XX but log level is higher than ERROR
-			return true
-		} else if resp.Status >= 400 && lvl > log.WARN { // do not log if response is 4XX but log level is higher than WARN
-			return true
-		} else if lvl > log.DEBUG { // do not log if log level is higher than DEBUG
-			return true
-		}
-		return false
-	}
 
-	e.Logger.SetLevel(lvl)
+	e.Logger = slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slogLevel(lvl)}))
 	e.Pre(middleware.RemoveTrailingSlash())
-	e.Use(middleware.LoggerWithConfig(logConfig))
-	e.HideBanner = true
-	e.HidePort = lvl > log.INFO // hide the port output if the log level is higher than INFO
+	e.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
+		LogMethod:  true,
+		LogURI:     true,
+		LogStatus:  true,
+		LogLatency: true,
+		LogValuesFunc: func(c *echo.Context, v middleware.RequestLoggerValues) error {
+			if v.Status >= 500 && lvl > log.ERROR { // do not log if response is 5XX but log level is higher than ERROR
+				return nil
+			} else if v.Status >= 400 && lvl > log.WARN { // do not log if response is 4XX but log level is higher than WARN
+				return nil
+			} else if lvl > log.DEBUG { // do not log if log level is higher than DEBUG
+				return nil
+			}
+			args := []any{
+				"method", v.Method,
+				"uri", v.URI,
+				"status", v.Status,
+				"latency", v.Latency,
+			}
+			if v.Error != nil {
+				args = append(args, "error", v.Error)
+			}
+			e.Logger.Info("request", args...)
+			return nil
+		},
+	}))
 	e.Validator = NewValidator()
 	e.Renderer = &TemplateRegistry{
 		templates: templates,
@@ -155,4 +168,20 @@ func New(tmplDir fs.FS, extraData map[string]interface{}, secret [64]byte) *echo
 	}
 
 	return e
+}
+
+// slogLevel maps a gommon log level to a slog level.
+func slogLevel(lvl log.Lvl) slog.Level {
+	switch lvl {
+	case log.DEBUG:
+		return slog.LevelDebug
+	case log.WARN:
+		return slog.LevelWarn
+	case log.ERROR:
+		return slog.LevelError
+	case log.OFF:
+		return slog.Level(100) // above any standard level: disables logging
+	default: // INFO
+		return slog.LevelInfo
+	}
 }

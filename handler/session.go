@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"github.com/gorilla/sessions"
-	"github.com/labstack/echo-contrib/session"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo-contrib/v5/session"
+	"github.com/labstack/echo/v5"
 	"github.com/ngoduykhanh/wireguard-ui/util"
 )
 
 func ValidSession(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		if !isValidSession(c) {
 			nextURL := c.Request().URL
 			if nextURL != nil && c.Request().Method == http.MethodGet {
@@ -28,14 +28,14 @@ func ValidSession(next echo.HandlerFunc) echo.HandlerFunc {
 // RefreshSession must only be used after ValidSession middleware
 // RefreshSession checks if the session is eligible for the refresh, but doesn't check if it's fully valid
 func RefreshSession(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		doRefreshSession(c)
 		return next(c)
 	}
 }
 
 func NeedsAdmin(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		if !isAdmin(c) {
 			return c.Redirect(http.StatusTemporaryRedirect, util.BasePath+"/")
 		}
@@ -43,7 +43,7 @@ func NeedsAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
-func isValidSession(c echo.Context) bool {
+func isValidSession(c *echo.Context) bool {
 	if util.DisableLogin {
 		return true
 	}
@@ -81,7 +81,7 @@ func isValidSession(c echo.Context) bool {
 // Refreshes a "remember me" session when the user visits web pages (not API)
 // Session must be valid before calling this function
 // Refresh is performed at most once per 24h
-func doRefreshSession(c echo.Context) {
+func doRefreshSession(c *echo.Context) {
 	if util.DisableLogin {
 		return
 	}
@@ -193,7 +193,7 @@ func getUserHash(sess *sessions.Session) uint32 {
 }
 
 // currentUser to get username of logged in user
-func currentUser(c echo.Context) string {
+func currentUser(c *echo.Context) string {
 	if util.DisableLogin {
 		return ""
 	}
@@ -204,7 +204,7 @@ func currentUser(c echo.Context) string {
 }
 
 // isAdmin to get user type: admin or manager
-func isAdmin(c echo.Context) bool {
+func isAdmin(c *echo.Context) bool {
 	if util.DisableLogin {
 		return true
 	}
@@ -214,7 +214,7 @@ func isAdmin(c echo.Context) bool {
 	return admin == "true"
 }
 
-func setUser(c echo.Context, username string, admin bool, userCRC32 uint32) {
+func setUser(c *echo.Context, username string, admin bool, userCRC32 uint32) {
 	sess, _ := session.Get("session", c)
 	sess.Values["username"] = username
 	sess.Values["user_hash"] = userCRC32
@@ -223,7 +223,7 @@ func setUser(c echo.Context, username string, admin bool, userCRC32 uint32) {
 }
 
 // clearSession to remove current session
-func clearSession(c echo.Context) {
+func clearSession(c *echo.Context) {
 	sess, _ := session.Get("session", c)
 	sess.Values["username"] = ""
 	sess.Values["user_hash"] = 0
