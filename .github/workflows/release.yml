@@ -7,7 +7,7 @@ on:
 jobs:
   releases-matrix:
     name: Release Go Binary
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +25,7 @@ jobs:
           - 7
     steps:
     # get the source code
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     # set environment
     - name: Set APP_VERSION env
@@ -36,9 +36,9 @@ jobs:
       uses: managedkaos/print-env@v1.0
 
     # setup node
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '22'
         registry-url: 'https://registry.npmjs.org'
 
     # prepare assets
@@ -49,12 +49,12 @@ jobs:
 
     # build and make the releases
     - name: Build and make the releases
-      uses: wangyoucao577/go-release-action@master
+      uses: wangyoucao577/go-release-action@v1.55
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         goos: ${{ matrix.goos }}
         goarch: ${{ matrix.goarch }}
-          goversion: "https://dl.google.com/go/go1.27.0.linux-amd64.tar.gz"
+        goversion: "https://dl.google.com/go/go1.27.4.linux-amd64.tar.gz"
         pre_command: export CGO_ENABLED=0
         binary_name: "wireguard-ui"
         build_flags: -v
